@@ -66,6 +66,65 @@ def calculate_score(scoring_cards, hand_type):
     return scorer.calculate_score(scoring_cards, hand_type)
 
 
+class Node:
+    def __init__(self, score, hand_type):
+        self.score = score
+        self.hand_type = hand_type
+        self.left = None
+        self.right = None
+
+
+class Leaderboard:
+    def __init__(self):
+        self.root = None
+
+    def insert(self, score, hand_type):
+        new_node = Node(score, hand_type)
+        if self.root is None:
+            self.root = new_node
+        else:
+            self.insert_below(self.root, new_node)
+
+    def insert_below(self, current, new_node):
+        if new_node.score < current.score:
+            if current.left is None:
+                current.left = new_node
+            else:
+                self.insert_below(current.left, new_node)
+        else:
+            if current.right is None:
+                current.right = new_node
+            else:
+                self.insert_below(current.right, new_node)
+
+    def to_list(self):
+        result = []
+        self.in_order(self.root, result)
+        return result
+
+    def in_order(self, node, result):
+        if node is not None:
+            self.in_order(node.left, result)
+            result.append([node.score, node.hand_type])
+            self.in_order(node.right, result)
+
+    def top(self, count):
+        scores = self.to_list()
+        scores.reverse()
+        return scores[:count]
+
+
+leaderboard = Leaderboard()
+
+
+def record_hand(hand_type, score):
+    leaderboard.insert(score, hand_type)
+
+
+def top_hands(count=5):
+    return leaderboard.top(count)
+
+
 boss_blinds = {
     "Psychic": lambda played_cards: len(played_cards) == 5,
 }
@@ -83,3 +142,7 @@ if __name__ == "__main__":
     scorer = Scorer()
     scorer.save_scores()
     print("Scoring configuration saved!")
+
+    print("\nTop hands:")
+    for place, (score, hand_type) in enumerate(top_hands(10), start=1):
+        print(f"{place}. {hand_type}: {score} points")
