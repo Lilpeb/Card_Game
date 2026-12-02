@@ -66,6 +66,9 @@ def calculate_score(scoring_cards, hand_type):
     return scorer.calculate_score(scoring_cards, hand_type)
 
 
+LEADERBOARD_FILE = "leaderboard.json"
+
+
 class Node:
     def __init__(self, score, hand_type):
         self.score = score
@@ -77,6 +80,7 @@ class Node:
 class Leaderboard:
     def __init__(self):
         self.root = None
+        self.load()
 
     def insert(self, score, hand_type):
         new_node = Node(score, hand_type)
@@ -113,12 +117,40 @@ class Leaderboard:
         scores.reverse()
         return scores[:count]
 
+    def load(self):
+        try:
+            with open(LEADERBOARD_FILE, "r") as file:
+                saved = json.load(file)
+        except (FileNotFoundError, json.JSONDecodeError):
+            saved = []
+
+        saved.sort()
+        self.root = build_balanced(saved)
+
+    def save(self):
+        with open(LEADERBOARD_FILE, "w") as file:
+            json.dump(self.to_list(), file)
+
+
+def build_balanced(sorted_list):
+    if len(sorted_list) == 0:
+        return None
+
+    middle = len(sorted_list) // 2
+    score, hand_type = sorted_list[middle]
+    node = Node(score, hand_type)
+
+    node.left = build_balanced(sorted_list[:middle])
+    node.right = build_balanced(sorted_list[middle + 1:])
+    return node
+
 
 leaderboard = Leaderboard()
 
 
 def record_hand(hand_type, score):
     leaderboard.insert(score, hand_type)
+    leaderboard.save()
 
 
 def top_hands(count=5):
