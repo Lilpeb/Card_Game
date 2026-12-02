@@ -3,12 +3,11 @@
 import argparse
 
 from balatro_stackCards import Deck, PlayerHand
-from hands import Card as EvaluatedCard
 from hands import Hand
 from Score_Psy import calculate_score
 from Score_Psy import check_boss, choose_boss
 from savefile import load_game, save_game
-from hints import best_play_hint
+from hints import best_play_hint, cards_for_evaluation
 
 
 # Tunable gameplay values for the round flow.
@@ -19,10 +18,6 @@ PLAYS_PER_BLIND = 4
 DISCARDS_PER_BLIND = 3
 BLIND_NUMBER = 1
 BLIND_SCORE_INCREMENT_MULTIPLIER = 1
-# Fixed for combatability
-SUIT_NAMES = {"♠": "spades", "♥": "hearts", "♦": "diamonds", "♣": "clubs"}
-# Convert the deck's face-card labels to the numeric ranks used by Hand.
-FACE_CARD_RANKS = {"J": 11, "Q": 12, "K": 13, "A": 14}
 
 
 def choose_cards(player, action_name):
@@ -151,13 +146,8 @@ def play_game(load_saved=False):
 
 			if action == "p":
 				# Score the selected cards as a poker-like hand and advance the blind timer.
-				evaluated_cards = [
-					EvaluatedCard(
-						int(card.rank) if card.rank.isdigit() else FACE_CARD_RANKS[card.rank],
-						SUIT_NAMES[card.suit],
-					)
-					for card in selected_cards
-				]
+				# Copilot: Use the shared card conversion so solo and network scoring agree.
+				evaluated_cards = cards_for_evaluation(selected_cards)
 				# Let the selected cards' Hand object determine their poker category.
 				hand_type = Hand(evaluated_cards).evaluate()
 				hand_score = calculate_score(evaluated_cards, hand_type)
@@ -189,11 +179,56 @@ def play_game(load_saved=False):
 
 
 if __name__ == "__main__":
-	# --load resumes a save directly; without it, play_game prompts as usual.
+	# Copilot: Route optional host/join modes while retaining the default solo entry point.
 	parser = argparse.ArgumentParser(description="Play the Balatro-like card game.")
 	parser.add_argument(
 		"--load",
 		action="store_true",
 		help="load the saved game without prompting",
 	)
-	play_game(load_saved=parser.parse_args().load)
+	network_mode = parser.add_mutually_exclusive_group()
+	network_mode.add_argument(
+		"--host",
+		action="store_true",
+		help="host a competitive match for remote players",
+	)
+	network_mode.add_argument(
+		"--join",
+		metavar="HOST",
+		help="join a competitive match hosted at HOST",
+	)
+	parser.add_argument(
+		"--bind",
+		default="127.0.0.1",
+		help="address for the host to listen on (default: this computer only)",
+	)
+	parser.add_argument(
+		"--port",
+		type=int,
+		default=5000,
+		help="TCP port for host/join (default: 5000)",
+	)
+	parser.add_argument(
+		"--players",
+		type=int,
+		default=2,
+		help="number of players required to start a hosted match (2-4)",
+	)
+	args = parser.parse_args()
+	if args.load and (args.host or args.join):
+		parser.error("--load can only be used in solo mode.")
+	if not 1 <= args.port <= 65535:
+		parser.error("--port must be between 1 and 65535.")
+	if args.host and not 2 <= args.players <= 4:
+		parser.error("--players must be between 2 and 4 when hosting.")
+
+	if args.host:
+		from multiplayer import run_server
+
+		run_server(args.bind, args.port, args.players)
+	elif args.join:
+		from multiplayer import run_client
+
+		run_client(args.join, args.port)
+	else:
+		play_game(load_saved=args.load)

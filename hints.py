@@ -9,6 +9,18 @@ SUIT_NAMES = {"♠": "spades", "♥": "hearts", "♦": "diamonds", "♣": "clubs
 FACE_CARD_RANKS = {"J": 11, "Q": 12, "K": 13, "A": 14}
 
 
+# Copilot: Share the display-card conversion with solo and multiplayer scoring.
+def cards_for_evaluation(cards):
+	"""Convert display cards to the rank and suit representation used by Hand."""
+	return [
+		EvaluatedCard(
+			int(card.rank) if card.rank.isdigit() else FACE_CARD_RANKS[card.rank],
+			SUIT_NAMES[card.suit],
+		)
+		for card in cards
+	]
+
+
 def best_play_hint(cards, boss):
 	"""Return the best legal play as (positions, hand type, score), or None."""
 	# Load the scoring configuration once for the full recursive search.
@@ -19,13 +31,7 @@ def best_play_hint(cards, boss):
 		# Score each nonempty selection that satisfies the current boss condition.
 		nonlocal best
 		if selected and check_boss(selected, boss):
-			converted = [
-				EvaluatedCard(
-					int(card.rank) if card.rank.isdigit() else FACE_CARD_RANKS[card.rank],
-					SUIT_NAMES[card.suit],
-				)
-				for card in selected
-			]
+			converted = cards_for_evaluation(selected)
 			hand_type = Hand(converted).evaluate()
 			score = scorer.calculate_score(converted, hand_type)
 			if best is None or score > best[2]:
