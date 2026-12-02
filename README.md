@@ -51,6 +51,44 @@ the player with the most blind wins, with cumulative score as the tiebreaker.
 The server validates actions and calculates all scores. Multiplayer matches
 are not saved; solo save/load behavior is unchanged.
 
+## Design and complexity
+
+### Data structures
+
+`PlayerState` groups each player's deck, hand, score, remaining actions, and
+match totals. `CompetitiveMatch.players` is a dictionary from player ID to
+`PlayerState`, so the server can locate a player's state in O(1) average time.
+Each player has an independent deck and hand. A lock protects shared match
+updates when client threads act at the same time.
+
+### Algorithm strategy
+
+The hint algorithm in `hints.py` recursively examines every non-empty subset of
+up to five cards, rejects plays that violate the current boss condition, and
+returns the highest-scoring legal play. The server uses the same hand
+evaluation and scoring rules when validating plays.
+
+For a hand containing `n` cards, the search considers at most
+`Σ_{k=1}^{min(5,n)} C(n,k)` candidate subsets. Each candidate contains at
+most five cards, so evaluating one candidate takes constant time under the
+game's fixed play limit. The resulting time complexity is O(n^5), and the
+recursive search uses O(1) auxiliary space because its depth and selected-card
+list are capped at five. With the game's eight-card hand, the search checks at
+most 218 subsets.
+
+After a blind, the match awards its win to the first player to reach the target;
+if nobody reaches it, the highest score wins. The overall winner is determined
+by blind wins and then cumulative score.
+
+### Sockets and concurrency
+
+The host communicates with clients over TCP using newline-delimited JSON
+messages. The server validates actions and calculates scores rather than
+trusting client-submitted results. Each connected client is handled by its own
+thread. The match lock serializes updates to shared state, so clients can
+submit actions independently without allowing simultaneous updates to corrupt
+the match.
+
 ## How to play
 
 - At startup, enter **y** to resume a saved game, or press **Enter** to start a new one.
