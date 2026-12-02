@@ -1,5 +1,6 @@
 import random
 import json
+import threading
 
 
 hands_scores = {
@@ -127,9 +128,10 @@ class Leaderboard:
         saved.sort()
         self.root = build_balanced(saved)
 
-    def save(self):
-        with open(LEADERBOARD_FILE, "w") as file:
-            json.dump(self.to_list(), file)
+    def save_in_background(self):
+        scores = self.to_list()
+        thread = threading.Thread(target=write_file, args=(scores,))
+        thread.start()
 
 
 def build_balanced(sorted_list):
@@ -145,12 +147,21 @@ def build_balanced(sorted_list):
     return node
 
 
+save_lock = threading.Lock()
+
+
+def write_file(scores):
+    with save_lock:
+        with open(LEADERBOARD_FILE, "w") as file:
+            json.dump(scores, file)
+
+
 leaderboard = Leaderboard()
 
 
 def record_hand(hand_type, score):
     leaderboard.insert(score, hand_type)
-    leaderboard.save()
+    leaderboard.save_in_background()
 
 
 def top_hands(count=5):
