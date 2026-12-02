@@ -63,10 +63,14 @@ updates when client threads act at the same time.
 
 ### Algorithm strategy
 
-The hint algorithm in `hints.py` recursively examines every non-empty subset of
-up to five cards, rejects plays that violate the current boss condition, and
-returns the highest-scoring legal play. The server uses the same hand
-evaluation and scoring rules when validating plays.
+The hint algorithm in `hints.py` uses **backtracking** to recursively examine
+every non-empty subset of up to five cards, reject plays that violate the
+current boss condition, and return the highest-scoring legal play. Its
+`selected` list is used as a **stack**: a card is pushed with `append` while a
+branch is explored and popped when the search backtracks. This stack holds the
+current candidate hand, so it directly supports generating and evaluating
+plays. The server uses the same hand evaluation and scoring rules when
+validating plays.
 
 For a hand containing `n` cards, the search considers at most
 `Σ_{k=1}^{min(5,n)} C(n,k)` candidate subsets. Each candidate contains at
