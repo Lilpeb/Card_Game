@@ -38,6 +38,6 @@ history matters.
 | Student | Data structure | Algorithm strategy | Sockets | Concurrency |
 |---------|----------------|--------------------|---------|-------------|
 | <Andrew>  |                |                    |         |             |
-| <Borna>  | 32fbba1         |ca5196a           |         |             |
+| <Borna>  | 32fbba1         |ca5196a           |         | 20d43f6        |
 | <Gaddiel>  |                |                    |         |             |
 | <name>  |                |                    |         |             |
